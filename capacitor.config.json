@@ -1,0 +1,8 @@
+{
+  "appId": "com.example.clicker",
+  "appName": "Кликер",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "clicker-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Кликер: монеты -> награды Steam (Android APK через Capacitor)",
+  "dependencies": {
+    "@capacitor/android": "^8.3.7",
+    "@capacitor/core": "^8.3.7"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.3.7"
+  }
+}
