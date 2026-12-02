@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Кликер: монеты → Steam</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7975931774753085" crossorigin="anonymous"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;font-family:system-ui,sans-serif;background:#10131a;color:#eef;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px}
+.card{width:100%;max-width:420px;background:#1b2030;border-radius:16px;padding:16px;margin-bottom:12px}
+h1{font-size:20px;margin:0 0 8px;text-align:center}
+.coins{font-size:34px;font-weight:700;text-align:center;color:#ffd54a}
+.sub{text-align:center;opacity:.7;font-size:13px}
+.bar{height:12px;background:#0c0f16;border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.bar>div{height:100%;background:#3ddc84;transition:width .15s}
+#click{width:200px;height:200px;border-radius:50%;border:none;margin:14px auto;display:block;font-size:64px;background:radial-gradient(circle at 30% 30%,#7aa2ff,#3b5bdb);box-shadow:0 8px 24px #3b5bdb66;cursor:pointer;transition:transform .05s}
+#click:active{transform:scale(.94)}
+button.btn{width:100%;padding:12px;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;background:#ff8a3d;color:#111;margin-top:6px}
+button.btn:disabled{opacity:.4;cursor:not-allowed}
+.reward{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #2a3148}
+.reward:first-of-type{border-top:none}
+.reward small{opacity:.7}
+.reward button{padding:8px 12px;border:none;border-radius:8px;background:#3ddc84;color:#111;font-weight:600;cursor:pointer}
+.reward button:disabled{opacity:.35}
+#pop{position:fixed;pointer-events:none;color:#ffd54a;font-weight:700;animation:up .7s forwards}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+#modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:16px}
+#modal .box{background:#1b2030;border-radius:16px;padding:20px;max-width:380px;width:100%;text-align:center}
+input{width:100%;padding:10px;border-radius:8px;border:1px solid #2a3148;background:#0c0f16;color:#eef;font-size:15px;margin:6px 0}
+textarea{width:100%;height:90px;background:#0c0f16;color:#eef;border:1px solid #2a3148;border-radius:8px;padding:8px;user-select:text}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🪙 Кликер</h1>
+  <div class="coins" id="coins">0</div>
+  <div class="sub">монет</div>
+  <div class="bar"><div id="ebar"></div></div>
+  <div class="sub">Энергия: <b id="energy">0</b> / <span id="emax"></span></div>
+  <button id="click">👆</button>
+  <button class="btn" id="adBtn">▶ Смотреть рекламу: +<span id="adAmt"></span> энергии</button>
+</div>
+
+<div class="card">
+  <h1>🎁 Награды</h1>
+  <div id="rewards"></div>
+  <div class="sub" style="margin-top:8px">Выплаты проверяются и выдаются вручную в течение 1–3 дней.</div>
+</div>
+
+<div id="modal"><div class="box" id="mbox"></div></div>
+
+<script>
+/* ============ НАСТРОЙКИ ЭКОНОМИКИ — ЕДИНСТВЕННОЕ МЕСТО, ГДЕ НУЖНО ПРАВИТЬ ============ */
+const CFG = {
+  ADS_DEMO: true,            // true = тестовая «реклама» 5 сек. Поставь false и вставь свою рекламную сеть в showRewardedAd()
+  START_ENERGY: 100,         // бесплатная энергия при первом запуске
+  ENERGY_PER_AD: 100,        // сколько энергии даёт один просмотр рекламы
+  COIN_PER_CLICK: 1,         // монет за клик (1 клик = 1 энергия)
+  MAX_CPS: 8,                // защита от автокликеров: максимум кликов в секунду
+  CONTACT_URL: "https://t.me/your_username", // куда игрок отправляет заявку
+  REWARDS: [
+    {id:"steam1",  name:"Steam пополнение $1",  cost: 40000},
+    {id:"steam5",  name:"Steam пополнение $5",  cost: 200000},
+    {id:"steam10", name:"Steam пополнение $10", cost: 400000}
+  ]
+};
+/* =================================================================================== */
+
+const KEY="clicker_v1";
+let S = load();
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s.coins==="number")return s}catch(e){}
+  return {coins:0,energy:CFG.START_ENERGY,ads:0,clicks:0,uid:Math.random().toString(36).slice(2,8).toUpperCase()};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+$("emax").textContent=CFG.ENERGY_PER_AD; $("adAmt").textContent=CFG.ENERGY_PER_AD;
+
+function render(){
+  $("coins").textContent=S.coins.toLocaleString("ru");
+  $("energy").textContent=S.energy;
+  $("ebar").style.width=Math.min(100,S.energy/CFG.ENERGY_PER_AD*100)+"%";
+  $("click").style.opacity=S.energy>0?1:.4;
+  $("rewards").innerHTML=CFG.REWARDS.map(r=>`
+    <div class="reward"><div>${r.name}<br><small>${r.cost.toLocaleString("ru")} монет</small></div>
+    <button ${S.coins<r.cost?"disabled":""} onclick="claim('${r.id}')">Получить</button></div>`).join("");
+  save();
+}
+
+let times=[];
+$("click").addEventListener("click",e=>{
+  if(e.isTrusted===false)return;               // скрипты/автокликеры из консоли
+  const now=Date.now(); times=times.filter(t=>now-t<1000);
+  if(times.length>=CFG.MAX_CPS)return;         // лимит кликов в секунду
+  if(S.energy<=0){toast("Нет энергии — посмотри рекламу ▶");return}
+  times.push(now);
+  S.energy--; S.coins+=CFG.COIN_PER_CLICK; S.clicks++;
+  pop(e.clientX,e.clientY,"+"+CFG.COIN_PER_CLICK);
+  render();
+});
+function pop(x,y,t){const d=document.createElement("div");d.id="pop";d.textContent=t;d.style.left=(x-10)+"px";d.style.top=(y-20)+"px";document.body.appendChild(d);setTimeout(()=>d.remove(),700)}
+function toast(t){$("adBtn").textContent=t;setTimeout(()=>{$("adBtn").innerHTML='▶ Смотреть рекламу: +'+CFG.ENERGY_PER_AD+' энергии'},1800)}
+
+/* ---------- РЕКЛАМА ---------- */
+function showRewardedAd(onReward){
+  if(CFG.ADS_DEMO){
+    let n=5; $("adBtn").disabled=true;
+    const t=setInterval(()=>{
+      $("adBtn").textContent=`Реклама… ${n--}`;
+      if(n<0){clearInterval(t);$("adBtn").disabled=false;$("adBtn").innerHTML='▶ Смотреть рекламу: +'+CFG.ENERGY_PER_AD+' энергии';onReward()}
+    },1000);
+    return;
+  }
+  /* ТУТ подключается реальная сеть с rewarded-видео для веба.
+     Вызови onReward() ТОЛЬКО когда сеть сообщила, что ролик досмотрен.
+     Пример-заглушка:
+       yourAdSdk.showRewarded({onComplete: onReward});
+  */
+  alert("Рекламная сеть ещё не подключена");
+}
+$("adBtn").onclick=()=>showRewardedAd(()=>{S.energy+=CFG.ENERGY_PER_AD;S.ads++;render()});
+
+/* ---------- ВЫВОД ---------- */
+function claim(id){
+  const r=CFG.REWARDS.find(x=>x.id===id); if(!r||S.coins<r.cost)return;
+  $("mbox").innerHTML=`<h1>${r.name}</h1>
+    <div class="sub">Введи ник Steam или e-mail — по нему я выдам награду</div>
+    <input id="contact" placeholder="Ник Steam / e-mail">
+    <button class="btn" id="go">Отправить заявку</button>
+    <button class="btn" style="background:#2a3148;color:#eef" onclick="closeM()">Отмена</button>`;
+  $("modal").style.display="flex";
+  $("go").onclick=()=>{
+    const c=$("contact").value.trim(); if(c.length<3){alert("Заполни контакт");return}
+    S.coins-=r.cost; render();
+    const text=`Заявка: ${r.name}\nID игрока: ${S.uid}\nКонтакт: ${c}\nПросмотров рекламы: ${S.ads}\nКликов: ${S.clicks}\nВремя: ${new Date().toISOString()}`;
+    $("mbox").innerHTML=`<h1>✅ Заявка готова</h1>
+      <div class="sub">Скопируй текст и отправь сюда:<br><a style="color:#7aa2ff" href="${CFG.CONTACT_URL}" target="_blank">${CFG.CONTACT_URL}</a></div>
+      <textarea readonly id="req">${text}</textarea>
+      <button class="btn" onclick="navigator.clipboard.writeText($('req').value);this.textContent='Скопировано ✔'">Копировать</button>
+      <button class="btn" style="background:#2a3148;color:#eef" onclick="closeM()">Закрыть</button>`;
+  };
+}
+function closeM(){$("modal").style.display="none"}
+render();
+</script>
+</body>
+</html>
