@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Кликер: монеты → Steam</title>
+<meta name="description" content="Бесплатная игра-кликер: кликай, копи монеты, смотри рекламу ради энергии и обменивай монеты на пополнение Steam.">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7975931774753085" crossorigin="anonymous"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;font-family:system-ui,sans-serif;background:#10131a;color:#eef;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px}
+.card{width:100%;max-width:420px;background:#1b2030;border-radius:16px;padding:16px;margin-bottom:12px}
+h1{font-size:20px;margin:0 0 8px;text-align:center}
+h2{font-size:16px;margin:14px 0 6px}
+.coins{font-size:34px;font-weight:700;text-align:center;color:#ffd54a}
+.sub{text-align:center;opacity:.7;font-size:13px}
+.rank{text-align:center;font-size:14px;color:#7aa2ff;margin-bottom:4px}
+.bar{height:12px;background:#0c0f16;border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.bar>div{height:100%;background:#3ddc84;transition:width .15s}
+.bar.gold>div{background:#ffd54a}
+#click{width:200px;height:200px;border-radius:50%;border:none;margin:14px auto;display:block;font-size:64px;box-shadow:0 8px 24px #0006;cursor:pointer;transition:transform .05s}
+#click:active{transform:scale(.94)}
+.skins{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.skin{width:40px;height:40px;border-radius:50%;border:2px solid #2a3148;background:#0c0f16;font-size:20px;cursor:pointer}
+.skin.on{border-color:#ffd54a}
+.skin.lock{opacity:.3;cursor:not-allowed}
+button.btn{width:100%;padding:12px;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;background:#ff8a3d;color:#111;margin-top:6px}
+button.btn:disabled{opacity:.4;cursor:not-allowed}
+button.btn.alt{background:#2a3148;color:#eef}
+.reward{padding:10px 0;border-top:1px solid #2a3148}
+.reward:first-child{border-top:none}
+.rrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.reward small{opacity:.7}
+.reward button{padding:8px 12px;border:none;border-radius:8px;background:#3ddc84;color:#111;font-weight:600;cursor:pointer}
+.reward button:disabled{opacity:.35;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px}
+.stats div{background:#0c0f16;border-radius:10px;padding:8px;text-align:center}
+.stats b{display:block;font-size:18px;color:#ffd54a}
+.ach{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ach span{font-size:12px;padding:5px 8px;border-radius:12px;background:#0c0f16;opacity:.45}
+.ach span.done{opacity:1;background:#1f3d2c;color:#9df0bd}
+.pop{position:fixed;pointer-events:none;color:#ffd54a;font-weight:700;animation:up .7s forwards;z-index:5}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+#modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+#modal .box{background:#1b2030;border-radius:16px;padding:20px;max-width:380px;width:100%;text-align:center}
+input{width:100%;padding:10px;border-radius:8px;border:1px solid #2a3148;background:#0c0f16;color:#eef;font-size:15px;margin:6px 0;user-select:text}
+textarea{width:100%;height:90px;background:#0c0f16;color:#eef;border:1px solid #2a3148;border-radius:8px;padding:8px;user-select:text}
+.info{font-size:14px;line-height:1.5;user-select:text}
+.info *{user-select:text}
+details{border-top:1px solid #2a3148;padding:8px 0}
+summary{cursor:pointer;font-weight:600}
+a{color:#7aa2ff}
+.toggle{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-top:6px}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>🪙 Кликер</h1>
+  <div class="rank" id="rank"></div>
+  <div class="coins" id="coins">0</div>
+  <div class="sub">монет</div>
+  <div class="bar"><div id="ebar"></div></div>
+  <div class="sub">Энергия: <b id="energy">0</b> / <span id="emax"></span></div>
+  <button id="click">👆</button>
+  <div class="skins" id="skins"></div>
+  <button class="btn" id="adBtn">▶ Смотреть рекламу: +<span id="adAmt"></span> энергии</button>
+  <div class="toggle"><span>🔊 Звук</span><input type="checkbox" id="snd" style="width:auto;margin:0"></div>
+</div>
+
+<div class="card">
+  <h1>🎁 Награды</h1>
+  <div id="rewards"></div>
+  <div class="sub" style="margin-top:8px">Выплаты проверяются и выдаются вручную в течение 1–3 дней.</div>
+</div>
+
+<div class="card">
+  <h1>📊 Статистика</h1>
+  <div class="stats">
+    <div><b id="st-clicks">0</b>кликов</div>
+    <div><b id="st-ads">0</b>просмотров рекламы</div>
+    <div><b id="st-earned">0</b>монет заработано</div>
+    <div><b id="st-claims">0</b>заявок отправлено</div>
+  </div>
+  <h2>Ранг: <span id="rank2"></span></h2>
+  <div class="bar gold"><div id="rbar"></div></div>
+  <div class="sub" id="rnext"></div>
+  <h2>🏆 Достижения</h2>
+  <div class="ach" id="ach"></div>
+</div>
+
+<div class="card info">
+  <h1>ℹ️ О игре</h1>
+  <p>«Кликер» — бесплатная игра в браузере. Нажимай на большую кнопку, получай монеты, повышай ранг и открывай новые скины. Каждый клик тратит 1 энергию. Когда энергия заканчивается, её можно пополнить, посмотрев короткую рекламу.</p>
+  <details><summary>Как получить награду</summary>
+    <p>Накопи нужное количество монет и нажми «Получить» в разделе наград. Укажи ник Steam или e-mail, скопируй готовый текст заявки и отправь его по контакту ниже. Мы проверяем заявки вручную и выдаём награду в течение 1–3 дней.</p>
+  </details>
+  <details><summary>Правила</summary>
+    <p>1. Один игрок — один аккаунт. Автокликеры, скрипты и накрутка запрещены: такие заявки отклоняются.<br>
+    2. Награды зависят от числа реально просмотренных рекламных роликов. Мы сверяем заявку с нашей рекламной статистикой.<br>
+    3. Мы можем изменить стоимость наград. Монеты, уже заработанные игроком, не сгорают.<br>
+    4. Ранги, скины и достижения — только украшения и монет не дают.<br>
+    5. Нельзя просить других кликать по рекламе и самому нажимать на неё без интереса.</p>
+  </details>
+  <details><summary>Политика конфиденциальности</summary>
+    <p>Игра хранит ваш прогресс (монеты, энергию, статистику) только в памяти вашего браузера (localStorage) на вашем устройстве. Мы не требуем регистрации и не собираем данные заранее.</p>
+    <p>Ник Steam или e-mail вы указываете сами, только если отправляете заявку на награду. Мы используем их лишь для выдачи награды и не передаём третьим лицам.</p>
+    <p>На сайте может показываться реклама сторонних партнёров, например Google. Они могут использовать файлы cookie и похожие технологии для показа рекламы. Подробнее: <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">как Google использует данные</a>. Очистить сохранённый прогресс можно, удалив данные сайта в настройках браузера.</p>
+    <p>Игра не предназначена для детей младше 13 лет.</p>
+  </details>
+  <details><summary>Контакты</summary>
+    <p>Вопросы и заявки: <a id="contactLink" href="#" target="_blank" rel="noopener">написать</a></p>
+  </details>
+</div>
+
+<div id="modal"><div class="box" id="mbox"></div></div>
+
+<script>
+/* ============ НАСТРОЙКИ ЭКОНОМИКИ — ЕДИНСТВЕННОЕ МЕСТО, ГДЕ НУЖНО ПРАВИТЬ ============ */
+const CFG = {
+  ADS_DEMO: true,            // true = тестовая «реклама» 5 сек. Поставь false и вставь свою рекламную сеть в showRewardedAd()
+  START_ENERGY: 100,         // бесплатная энергия при первом запуске
+  ENERGY_PER_AD: 100,        // сколько энергии даёт один просмотр рекламы
+  COIN_PER_CLICK: 1,         // монет за клик (1 клик = 1 энергия)
+  MAX_CPS: 8,                // защита от автокликеров: максимум кликов в секунду
+  CONTACT_URL: "https://t.me/your_username", // куда игрок отправляет заявку
+  REWARDS: [
+    {id:"steam1",  name:"Steam пополнение $1",  cost: 40000},
+    {id:"steam5",  name:"Steam пополнение $5",  cost: 200000},
+    {id:"steam10", name:"Steam пополнение $10", cost: 400000}
+  ]
+};
+/* Ранги и скины — только украшения, на экономику не влияют */
+const RANKS=[
+  {name:"Новичок",  at:0,      skin:"👆", bg:"radial-gradient(circle at 30% 30%,#7aa2ff,#3b5bdb)"},
+  {name:"Кликер",   at:500,    skin:"🔥", bg:"radial-gradient(circle at 30% 30%,#ffb066,#e8590c)"},
+  {name:"Мастер",   at:3000,   skin:"⚡", bg:"radial-gradient(circle at 30% 30%,#ffe066,#f08c00)"},
+  {name:"Профи",    at:10000,  skin:"💎", bg:"radial-gradient(circle at 30% 30%,#74e0f0,#1098ad)"},
+  {name:"Легенда",  at:30000,  skin:"👑", bg:"radial-gradient(circle at 30% 30%,#ffd43b,#a61e4d)"},
+  {name:"Бог кликов",at:100000, skin:"🌌", bg:"radial-gradient(circle at 30% 30%,#b197fc,#2b1a6b)"}
+];
+const ACHS=[
+  {id:"c1",   t:"Первый клик",        ok:s=>s.clicks>=1},
+  {id:"c100", t:"100 кликов",         ok:s=>s.clicks>=100},
+  {id:"c1k",  t:"1 000 кликов",       ok:s=>s.clicks>=1000},
+  {id:"c10k", t:"10 000 кликов",      ok:s=>s.clicks>=10000},
+  {id:"a1",   t:"Первая реклама",     ok:s=>s.ads>=1},
+  {id:"a10",  t:"10 реклам",          ok:s=>s.ads>=10},
+  {id:"a100", t:"100 реклам",         ok:s=>s.ads>=100},
+  {id:"cl1",  t:"Первая заявка",      ok:s=>s.claims>=1}
+];
+/* =================================================================================== */
+
+const KEY="clicker_v1";
+const DEF=()=>({coins:0,energy:CFG.START_ENERGY,ads:0,clicks:0,claims:0,skin:0,snd:true,uid:Math.random().toString(36).slice(2,8).toUpperCase()});
+let S = load();
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s.coins==="number")return Object.assign(DEF(),s)}catch(e){}
+  return DEF();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>n.toLocaleString("ru");
+$("emax").textContent=CFG.ENERGY_PER_AD; $("adAmt").textContent=CFG.ENERGY_PER_AD;
+$("contactLink").href=CFG.CONTACT_URL; $("contactLink").textContent=CFG.CONTACT_URL;
+
+function rankIndex(){let i=0;RANKS.forEach((r,k)=>{if(S.clicks>=r.at)i=k});return i}
+
+function render(){
+  const ri=rankIndex(), R=RANKS[ri], N=RANKS[ri+1];
+  $("coins").textContent=fmt(S.coins);
+  $("energy").textContent=S.energy;
+  $("ebar").style.width=Math.min(100,S.energy/CFG.ENERGY_PER_AD*100)+"%";
+  $("click").style.opacity=S.energy>0?1:.4;
+  const sk=Math.min(S.skin,ri);
+  $("click").textContent=RANKS[sk].skin; $("click").style.background=RANKS[sk].bg;
+  $("rank").textContent="Ранг: "+R.name; $("rank2").textContent=R.name;
+  $("skins").innerHTML=RANKS.map((r,k)=>`<button class="skin ${k===sk?"on":""} ${k>ri?"lock":""}" data-k="${k}" ${k>ri?"disabled":""}>${k>ri?"🔒":r.skin}</button>`).join("");
+  document.querySelectorAll(".skin").forEach(b=>b.onclick=()=>{S.skin=+b.dataset.k;render()});
+  if(N){$("rbar").style.width=((S.clicks-R.at)/(N.at-R.at)*100)+"%";$("rnext").textContent=`До ранга «${N.name}»: ${fmt(N.at-S.clicks)} кликов`}
+  else{$("rbar").style.width="100%";$("rnext").textContent="Максимальный ранг!"}
+  $("rewards").innerHTML=CFG.REWARDS.map(r=>{
+    const p=Math.min(100,S.coins/r.cost*100);
+    return `<div class="reward"><div class="rrow"><div>${r.name}<br><small>${fmt(r.cost)} монет</small></div>
+    <button ${S.coins<r.cost?"disabled":""} onclick="claim('${r.id}')">Получить</button></div>
+    <div class="bar"><div style="width:${p}%"></div></div><div class="sub" style="text-align:left">${p.toFixed(1)}%</div></div>`}).join("");
+  $("st-clicks").textContent=fmt(S.clicks); $("st-ads").textContent=fmt(S.ads);
+  $("st-earned").textContent=fmt(S.clicks*CFG.COIN_PER_CLICK); $("st-claims").textContent=fmt(S.claims);
+  $("ach").innerHTML=ACHS.map(a=>`<span class="${a.ok(S)?"done":""}">${a.ok(S)?"✓ ":""}${a.t}</span>`).join("");
+  $("snd").checked=!!S.snd;
+  save();
+}
+
+/* звук и вибрация */
+let AC;
+function beep(){
+  if(!S.snd)return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.value=520+Math.random()*120;
+    g.gain.value=.04;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+.08);o.stop(AC.currentTime+.09)}catch(e){}
+}
+$("snd").onchange=e=>{S.snd=e.target.checked;render()};
+
+let times=[];
+$("click").addEventListener("click",e=>{
+  if(e.isTrusted===false)return;               // скрипты/автокликеры из консоли
+  const now=Date.now(); times=times.filter(t=>now-t<1000);
+  if(times.length>=CFG.MAX_CPS)return;         // лимит кликов в секунду
+  if(S.energy<=0){toast("Нет энергии — посмотри рекламу ▶");return}
+  times.push(now);
+  const before=rankIndex();
+  S.energy--; S.coins+=CFG.COIN_PER_CLICK; S.clicks++;
+  pop(e.clientX,e.clientY,"+"+CFG.COIN_PER_CLICK);
+  beep(); if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
+  render();
+  if(rankIndex()>before)toast("🎉 Новый ранг: "+RANKS[rankIndex()].name);
+});
+function pop(x,y,t){const d=document.createElement("div");d.className="pop";d.textContent=t;d.style.left=(x-10)+"px";d.style.top=(y-20)+"px";document.body.appendChild(d);setTimeout(()=>d.remove(),700)}
+function adLabel(){return '▶ Смотреть рекламу: +'+CFG.ENERGY_PER_AD+' энергии'}
+function toast(t){$("adBtn").textContent=t;setTimeout(()=>{$("adBtn").innerHTML=adLabel()},1800)}
+
+/* ---------- РЕКЛАМА ---------- */
+function showRewardedAd(onReward){
+  if(CFG.ADS_DEMO){
+    let n=5; $("adBtn").disabled=true;
+    const t=setInterval(()=>{
+      $("adBtn").textContent=`Реклама… ${n--}`;
+      if(n<0){clearInterval(t);$("adBtn").disabled=false;$("adBtn").innerHTML=adLabel();onReward()}
+    },1000);
+    return;
+  }
+  /* ТУТ подключается реальная сеть с rewarded-видео для веба.
+     Вызови onReward() ТОЛЬКО когда сеть сообщила, что ролик досмотрен.
+     Пример-заглушка:
+       yourAdSdk.showRewarded({onComplete: onReward});
+  */
+  alert("Рекламная сеть ещё не подключена");
+}
+$("adBtn").onclick=()=>showRewardedAd(()=>{S.energy+=CFG.ENERGY_PER_AD;S.ads++;render()});
+
+/* ---------- ВЫВОД ---------- */
+function claim(id){
+  const r=CFG.REWARDS.find(x=>x.id===id); if(!r||S.coins<r.cost)return;
+  $("mbox").innerHTML=`<h1>${esc(r.name)}</h1>
+    <div class="sub">Введи ник Steam или e-mail — по нему мы выдадим награду</div>
+    <input id="contact" placeholder="Ник Steam / e-mail">
+    <button class="btn" id="go">Отправить заявку</button>
+    <button class="btn alt" onclick="closeM()">Отмена</button>`;
+  $("modal").style.display="flex";
+  $("go").onclick=()=>{
+    const c=$("contact").value.trim(); if(c.length<3){alert("Заполни контакт");return}
+    S.coins-=r.cost; S.claims++; render();
+    const text=`Заявка: ${r.name}\nID игрока: ${S.uid}\nКонтакт: ${c}\nПросмотров рекламы: ${S.ads}\nКликов: ${S.clicks}\nВремя: ${new Date().toISOString()}`;
+    $("mbox").innerHTML=`<h1>✅ Заявка готова</h1>
+      <div class="sub">Скопируй текст и отправь сюда:<br><a href="${esc(CFG.CONTACT_URL)}" target="_blank" rel="noopener">${esc(CFG.CONTACT_URL)}</a></div>
+      <textarea readonly id="req">${esc(text)}</textarea>
+      <button class="btn" onclick="navigator.clipboard.writeText($('req').value);this.textContent='Скопировано ✔'">Копировать</button>
+      <button class="btn alt" onclick="closeM()">Закрыть</button>`;
+  };
+}
+function closeM(){$("modal").style.display="none"}
+render();
+</script>
+</body>
+</html>
